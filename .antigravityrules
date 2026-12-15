@@ -1,0 +1,12 @@
+# Regras e Contexto do Projeto: Filme do Dia
+
+## Arquitetura e Stack
+- Back-end em PHP 8+ Orientado a Objetos (`src/TmdbService.php` e `public/api.php`).
+- Front-end desacoplado em `public/index.html`, `public/assets/css/style.css` e `public/assets/js/app.js` usando `fetch`.
+- Servidor web local: Nginx + PHP-FPM no Ubuntu (Document Root em `/public`).
+
+## Regras de Desenvolvimento
+1. Sempre explique o conceito e o porquê de cada alteração antes ou junto com o código.
+2. Sempre que criar novos arquivos ou pastas em `public/`, lembre-se de que o usuário `www-data` do Nginx precisa de permissão de leitura (`chmod -R o+rX`).
+3. Sempre que alterar a estrutura de pastas ou concluir um item do Roadmap, atualize o `README.md` correspondente.
+4. Nunca exponha ou leia o conteúdo real do arquivo `.env`.
