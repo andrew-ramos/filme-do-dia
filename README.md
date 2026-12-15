@@ -8,8 +8,8 @@ Projeto construído com foco em boas práticas de arquitetura de software, separ
 
 ## 🛠️ Stack e Arquitetura
 
-* **Back-end:** PHP 8+ (POO, `cURL`, manipulação de JSON, tratamento de exceções com `try/catch`)
-* **Front-end:** HTML5 Semântico e CSS3 (Dark Mode responsivo, Renderização no Servidor - SSR)
+* **Back-end:** PHP 8+ (POO, `cURL`, endpoint REST retornando JSON, tratamento de exceções com `try/catch`)
+* **Front-end:** HTML5 Semântico, CSS3 (Dark Mode) e JavaScript ES6+ (`fetch` API assíncrona com `async/await`)
 * **Integração:** API REST v3 do TMDB (The Movie Database)
 * **Servidor Web & Infraestrutura:** Ubuntu Linux, **Nginx** e **PHP-FPM** (Pilha LEMP com Virtual Host dedicado)
 * **Versionamento:** Git e GitHub (autenticação SSH e proteção de credenciais via `.env`)
@@ -23,7 +23,13 @@ A estrutura segue o princípio de **Separação de Responsabilidades (*Separatio
 ```text
 filme-do-dia/
 ├── public/                 # Diretório raiz público (Document Root do Nginx)
-│   └── index.php           # Camada de apresentação (View) e controle de requisição
+│   ├── assets/             # Arquivos estáticos separados por responsabilidade
+│   │   ├── css/
+│   │   │   └── style.css   # Estilização da interface
+│   │   └── js/
+│   │       └── app.js      # Requisições assíncronas (fetch) e manipulação do DOM
+│   ├── api.php             # Endpoint interno que retorna os dados do filme em JSON
+│   └── index.html          # Estrutura HTML principal
 ├── src/                    # Código-fonte e regras de negócio
 │   └── TmdbService.php     # Classe responsável pela comunicação HTTP (cURL) com a API
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
