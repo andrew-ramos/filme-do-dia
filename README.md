@@ -1,0 +1,86 @@
+# 🎬 Filme do Dia
+
+Aplicação web desenvolvida em **PHP Vanilla (Orientado a Objetos)** que consome a API REST do **TMDB (The Movie Database)** para sugerir filmes populares de forma aleatória, exibindo pôster, título em português e ano de lançamento.
+
+Projeto construído com foco em boas práticas de arquitetura de software, separação de responsabilidades, segurança de variáveis de ambiente e configuração de servidor web em ambiente Linux.
+
+---
+
+## 🛠️ Stack e Arquitetura
+
+* **Back-end:** PHP 8+ (POO, `cURL`, manipulação de JSON, tratamento de exceções com `try/catch`)
+* **Front-end:** HTML5 Semântico e CSS3 (Dark Mode responsivo, Renderização no Servidor - SSR)
+* **Integração:** API REST v3 do TMDB (The Movie Database)
+* **Servidor Web & Infraestrutura:** Ubuntu Linux, **Nginx** e **PHP-FPM** (Pilha LEMP com Virtual Host dedicado)
+* **Versionamento:** Git e GitHub (autenticação SSH e proteção de credenciais via `.env`)
+
+---
+
+## 📂 Estrutura do Projeto
+
+A estrutura segue o princípio de **Separação de Responsabilidades (*Separation of Concerns*)**, mantendo arquivos sensíveis e regras de negócio fora do diretório público acessível pelo navegador:
+
+```text
+filme-do-dia/
+├── public/                 # Diretório raiz público (Document Root do Nginx)
+│   └── index.php           # Camada de apresentação (View) e controle de requisição
+├── src/                    # Código-fonte e regras de negócio
+│   └── TmdbService.php     # Classe responsável pela comunicação HTTP (cURL) com a API
+├── .env.example            # Modelo das variáveis de ambiente necessárias
+├── .gitignore              # Proteção contra envio de arquivos locais (.env)
+└── README.md               # Documentação do projeto
+```
+
+---
+
+## 🚀 Como Executar Localmente
+
+### Pré-requisitos
+* PHP 8.0 ou superior com a extensão `php-curl` habilitada
+* Uma chave de API gratuita gerada no [TMDB](https://themoviedb.org)
+
+### Passo a passo
+
+1. **Clone o repositório:**
+   ```bash
+   git clone git@github.com:seu-usuario/filme-do-dia.git
+   cd filme-do-dia
+   ```
+
+2. **Configure as variáveis de ambiente:**
+   Copie o arquivo de exemplo e insira a sua chave real da API do TMDB:
+   ```bash
+   cp .env.example .env
+   ```
+   Edite o arquivo `.env`:
+   ```env
+   TMDB_API_KEY=sua_chave_de_32_caracteres_aqui
+   ```
+
+3. **Inicie o servidor:**
+   * **Opção A — Servidor embutido do PHP (Desenvolvimento rápido):**
+     ```bash
+     php -S localhost:8000 -t public
+     ```
+     Acesse `http://localhost:8000` no navegador.
+
+   * **Opção B — Nginx + PHP-FPM (Ambiente Linux/LEMP):**
+     Configure um *Server Block* no Nginx apontando o `root` para a pasta `/public` do projeto e repassando arquivos `.php` para o socket do `php-fpm`.
+
+---
+
+## 🗺️ Roadmap (Próximas Evoluções)
+
+- [x] Conexão com a API do TMDB via cURL e sorteio aleatório
+- [x] Refatoração para arquitetura em camadas (`src/` e `public/`) com POO
+- [x] Configuração de servidor local permanente com Nginx + PHP-FPM
+- [ ] Exibir sinopse, nota média e gêneros do filme sorteado
+- [ ] Adicionar filtro por gênero antes do sorteio
+- [ ] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
+- [ ] Criar histórico de filmes já sorteados utilizando banco de dados (MySQL/SQLite)
+
+---
+
+## 📄 Licença
+
+Este projeto foi desenvolvido para fins de estudo e portfólio. Os dados e imagens dos filmes são fornecidos pela API do [TMDB](https://themoviedb.org).
