@@ -76,7 +76,7 @@ filme-do-dia/
 - [x] Configuração de servidor local permanente com Nginx + PHP-FPM
 - [ ] Exibir sinopse, nota média e gêneros do filme sorteado
 - [ ] Adicionar filtro por gênero antes do sorteio
-- [ ] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
+- [x] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
 - [ ] Criar histórico de filmes já sorteados utilizando banco de dados (MySQL/SQLite)
 
 ---
