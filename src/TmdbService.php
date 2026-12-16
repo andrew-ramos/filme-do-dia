@@ -33,18 +33,69 @@ class TmdbService
         }
 
         $filme = $listaFilmes[array_rand($listaFilmes)];
+        $filmeId = (int) ($filme['id'] ?? 0);
+
+        if ($filmeId <= 0) {
+            throw new Exception('ID do filme inválido na resposta da API do TMDB.');
+        }
+
+        return $this->buscarDetalhesFilme($filmeId);
+    }
+
+    /**
+     * Busca detalhes completos do filme (sinopse, nota, gêneros, keywords e diretor) em uma única chamada.
+     */
+    public function buscarDetalhesFilme(int $filmeId): array
+    {
+        if ($filmeId <= 0) {
+            throw new InvalidArgumentException('ID do filme deve ser maior que zero.');
+        }
+
+        $endpoint = "/movie/{$filmeId}?api_key={$this->apiKey}&language=pt-BR&append_to_response=keywords,credits";
+        $detalhes = $this->fazerRequisicao($endpoint);
 
         $ano = null;
-        if (!empty($filme['release_date']) && preg_match('/^\d{4}/', $filme['release_date'], $matches)) {
+        if (!empty($detalhes['release_date']) && preg_match('/^\d{4}/', $detalhes['release_date'], $matches)) {
             $ano = (int) $matches[0];
         }
 
+        $generosLista = $detalhes['genres'] ?? [];
+        $generos = array_values(array_filter(array_map(
+            fn (array $genero): string => trim((string) ($genero['name'] ?? '')),
+            $generosLista
+        )));
+        $genreIds = array_values(array_filter(array_map(
+            fn (array $genero): int => (int) ($genero['id'] ?? 0),
+            $generosLista
+        )));
+
+        $keywordsBrutas = $detalhes['keywords']['keywords'] ?? $detalhes['keywords']['results'] ?? [];
+        $keywords = array_values(array_filter(array_map(
+            fn (array $kw): string => trim((string) ($kw['name'] ?? '')),
+            $keywordsBrutas
+        )));
+
+        $diretores = [];
+        foreach ($detalhes['credits']['crew'] ?? [] as $membro) {
+            if (($membro['job'] ?? '') === 'Director' && !empty($membro['name'])) {
+                $diretores[] = trim((string) $membro['name']);
+            }
+        }
+        $diretores = array_values(array_unique($diretores));
+
+        $sinopse = trim((string) ($detalhes['overview'] ?? ''));
+
         return [
-            'id'        => (int) ($filme['id'] ?? 0),
-            'titulo'    => $filme['title'] ?? 'Título indisponível',
+            'id'        => (int) ($detalhes['id'] ?? $filmeId),
+            'titulo'    => $detalhes['title'] ?? 'Título indisponível',
             'ano'       => $ano ?? 'Ano desconhecido',
-            'poster'    => !empty($filme['poster_path']) ? $this->imageBaseUrl . $filme['poster_path'] : '',
-            'genre_ids' => array_map('intval', $filme['genre_ids'] ?? []),
+            'poster'    => !empty($detalhes['poster_path']) ? $this->imageBaseUrl . $detalhes['poster_path'] : '',
+            'sinopse'   => $sinopse !== '' ? $sinopse : 'Sinopse indisponível.',
+            'nota'      => round((float) ($detalhes['vote_average'] ?? 0), 1),
+            'diretor'   => !empty($diretores) ? implode(', ', $diretores) : 'Não informado',
+            'generos'   => $generos,
+            'genre_ids' => $genreIds,
+            'keywords'  => $keywords,
         ];
     }
 

@@ -1,6 +1,9 @@
-# 🎬 Filme do Dia
+# 🎬 Filme do Dia — Match Cinematográfico & Musical
 
-Aplicação web desenvolvida em **PHP Vanilla (Orientado a Objetos)** que consome as APIs REST do **TMDB (The Movie Database)** e da **Deezer** para sugerir filmes populares de forma aleatória (exibindo pôster, título em português e ano de lançamento) e buscar músicas populares compatíveis com o ano do filme sorteado.
+Aplicação web desenvolvida em **PHP Vanilla (Orientado a Objetos)** que consome as APIs REST do **TMDB (The Movie Database)** e da **Deezer** para sugerir filmes populares de forma aleatória e recomendar músicas compatíveis com a atmosfera da obra sorteada.
+
+### 🎯 Objetivo do Produto
+Evoluir o pareamento simples por ano (v1) para um motor de **Content-Based Filtering (Filtragem Baseada em Conteúdo)** que traduz características de filmes e músicas para um **espaço vetorial comum de atributos emocionais e culturais** (como nostalgia, energia, tensão/melancolia e grandiosidade), calculando matematicamente a afinidade entre filme e música e explicando na interface os atributos detectados.
 
 Projeto construído com foco em boas práticas de arquitetura de software, separação de responsabilidades, segurança de variáveis de ambiente e configuração de servidor web em ambiente Linux.
 
@@ -79,16 +82,23 @@ filme-do-dia/
 
 ## 🗺️ Roadmap (Próximas Evoluções)
 
+### ✅ v1 — Base e Match Inicial por Ano (Concluída)
 - [x] Conexão com a API do TMDB via cURL e sorteio aleatório
 - [x] Refatoração para arquitetura em camadas (`src/` e `public/`) com POO
 - [x] Configuração de servidor local permanente com Nginx + PHP-FPM
 - [x] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
 - [x] Match musical v1: buscar música popular do mesmo ano do filme via API da Deezer
-- [ ] Adicionar player de áudio/preview da música sorteada
-- [ ] Refinar o match musical por vibe usando gêneros e palavras-chave do filme
-- [ ] Exibir sinopse, nota média e gêneros do filme sorteado
-- [ ] Adicionar filtro por gênero antes do sorteio
-- [ ] Criar histórico de filmes já sorteados utilizando banco de dados (MySQL/SQLite)
+
+### 🚀 v2 — Motor de Match por Content-Based Filtering (Espaço Vetorial)
+- [x] **Fase 1 (Dados — `TmdbService.php`):** Buscar detalhes completos do filme no TMDB (`keywords`, `credits`/diretor, gêneros, nota média e sinopse) e exibir na interface
+- [ ] **Fase 2 (Lógica — `MovieAnalyzerService.php`):** Traduzir os dados do filme para um vetor de atributos emocionais e culturais (ex.: Nostalgia, Energia, Clima) e exibir o perfil calculado na tela
+- [ ] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo de músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer) e calcular a similaridade matemática para recomendar a música com maior afinidade
+
+### 💡 Evoluções Futuras (Secundário)
+- [ ] Adicionar player de áudio/preview da música recomendada
+- [ ] Refatoração visual e de estilo da interface (manter layout atual simples durante os testes do motor v2)
+- [ ] Adicionar filtro por gênero antes do sorteio do filme
+- [ ] Criar histórico de filmes e matches já sorteados no SQLite
 
 ---
 

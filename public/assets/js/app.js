@@ -53,6 +53,33 @@ function criarCardFilme(filme, idSorteio) {
     card.appendChild(titulo);
 
     card.appendChild(criarLinhaMetadado('Ano de lançamento: ', filme.ano));
+    card.appendChild(criarLinhaMetadado(
+        'Nota média: ',
+        typeof filme.nota === 'number' && filme.nota > 0 ? `${filme.nota.toFixed(1)} / 10` : 'Sem avaliação'
+    ));
+    card.appendChild(criarLinhaMetadado('Diretor: ', filme.diretor || 'Não informado'));
+
+    const generosTexto = Array.isArray(filme.generos) && filme.generos.length > 0
+        ? filme.generos.join(', ')
+        : 'Não informado';
+    card.appendChild(criarLinhaMetadado('Gêneros: ', generosTexto));
+
+    if (filme.sinopse) {
+        const sinopse = document.createElement('p');
+        sinopse.className = 'sinopse';
+        sinopse.textContent = filme.sinopse;
+        card.appendChild(sinopse);
+    }
+
+    if (Array.isArray(filme.keywords) && filme.keywords.length > 0) {
+        const keywords = document.createElement('p');
+        keywords.className = 'keywords';
+        const limite = 8;
+        const exibidas = filme.keywords.slice(0, limite).join(', ');
+        const extras = filme.keywords.length > limite ? ` (+${filme.keywords.length - limite})` : '';
+        keywords.textContent = `Keywords: ${exibidas}${extras}`;
+        card.appendChild(keywords);
+    }
 
     if (Number.isInteger(filme.ano)) {
         const btnVibe = document.createElement('button');
