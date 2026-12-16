@@ -1,6 +1,6 @@
 # 🎬 Filme do Dia
 
-Aplicação web desenvolvida em **PHP Vanilla (Orientado a Objetos)** que consome a API REST do **TMDB (The Movie Database)** para sugerir filmes populares de forma aleatória, exibindo pôster, título em português e ano de lançamento.
+Aplicação web desenvolvida em **PHP Vanilla (Orientado a Objetos)** que consome as APIs REST do **TMDB (The Movie Database)** e da **Deezer** para sugerir filmes populares de forma aleatória (exibindo pôster, título em português e ano de lançamento) e buscar músicas populares compatíveis com o ano do filme sorteado.
 
 Projeto construído com foco em boas práticas de arquitetura de software, separação de responsabilidades, segurança de variáveis de ambiente e configuração de servidor web em ambiente Linux.
 
@@ -10,7 +10,7 @@ Projeto construído com foco em boas práticas de arquitetura de software, separ
 
 * **Back-end:** PHP 8+ (POO, `cURL`, endpoint REST retornando JSON, tratamento de exceções com `try/catch`)
 * **Front-end:** HTML5 Semântico, CSS3 (Dark Mode) e JavaScript ES6+ (`fetch` API assíncrona com `async/await`)
-* **Integração:** API REST v3 do TMDB (The Movie Database)
+* **Integração:** API REST v3 do TMDB (The Movie Database) e API pública da Deezer
 * **Servidor Web & Infraestrutura:** Ubuntu Linux, **Nginx** e **PHP-FPM** (Pilha LEMP com Virtual Host dedicado)
 * **Versionamento:** Git e GitHub (autenticação SSH e proteção de credenciais via `.env`)
 
@@ -29,9 +29,11 @@ filme-do-dia/
 │   │   └── js/
 │   │       └── app.js      # Requisições assíncronas (fetch) e manipulação do DOM
 │   ├── api.php             # Endpoint interno que retorna os dados do filme em JSON
+│   ├── musica.php          # Endpoint interno que retorna a música compatível em JSON
 │   └── index.html          # Estrutura HTML principal
 ├── src/                    # Código-fonte e regras de negócio
-│   └── TmdbService.php     # Classe responsável pela comunicação HTTP (cURL) com a API
+│   ├── DeezerService.php   # Classe responsável pela busca de músicas na API da Deezer
+│   └── TmdbService.php     # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
 ├── .gitignore              # Proteção contra envio de arquivos locais (.env)
 └── README.md               # Documentação do projeto
@@ -80,13 +82,16 @@ filme-do-dia/
 - [x] Conexão com a API do TMDB via cURL e sorteio aleatório
 - [x] Refatoração para arquitetura em camadas (`src/` e `public/`) com POO
 - [x] Configuração de servidor local permanente com Nginx + PHP-FPM
+- [x] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
+- [x] Match musical v1: buscar música popular do mesmo ano do filme via API da Deezer
+- [ ] Adicionar player de áudio/preview da música sorteada
+- [ ] Refinar o match musical por vibe usando gêneros e palavras-chave do filme
 - [ ] Exibir sinopse, nota média e gêneros do filme sorteado
 - [ ] Adicionar filtro por gênero antes do sorteio
-- [x] Implementar requisições assíncronas com JavaScript (`fetch`) sem recarregar a página
 - [ ] Criar histórico de filmes já sorteados utilizando banco de dados (MySQL/SQLite)
 
 ---
 
 ## 📄 Licença
 
-Este projeto foi desenvolvido para fins de estudo e portfólio. Os dados e imagens dos filmes são fornecidos pela API do [TMDB](https://themoviedb.org).
+Este projeto foi desenvolvido para fins de estudo e portfólio. Os dados e imagens dos filmes são fornecidos pela API do [TMDB](https://themoviedb.org), e os metadados musicais são fornecidos pela API pública da [Deezer](https://developers.deezer.com).

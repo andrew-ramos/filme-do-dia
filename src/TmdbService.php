@@ -22,7 +22,8 @@ class TmdbService
     public function buscarFilmeAleatorio(): array
     {
         $paginaAleatoria = rand(1, 50);
-        $endpoint = "/movie/popular?api_key={$this->apiKey}&language=pt-BR&page={$paginaAleatoria}&sort_by=popularity.desc&with_genres=28";
+        // O endpoint /movie/popular não aceita filtros de discover (sort_by/with_genres)
+        $endpoint = "/movie/popular?api_key={$this->apiKey}&language=pt-BR&page={$paginaAleatoria}";
 
         $dados = $this->fazerRequisicao($endpoint);
         $listaFilmes = $dados['results'] ?? [];
@@ -33,10 +34,17 @@ class TmdbService
 
         $filme = $listaFilmes[array_rand($listaFilmes)];
 
+        $ano = null;
+        if (!empty($filme['release_date']) && preg_match('/^\d{4}/', $filme['release_date'], $matches)) {
+            $ano = (int) $matches[0];
+        }
+
         return [
-            'titulo' => $filme['title'] ?? 'Título indisponível',
-            'ano'    => !empty($filme['release_date']) ? substr($filme['release_date'], 0, 4) : 'Ano desconhecido',
-            'poster' => !empty($filme['poster_path']) ? $this->imageBaseUrl . $filme['poster_path'] : '',
+            'id'        => (int) ($filme['id'] ?? 0),
+            'titulo'    => $filme['title'] ?? 'Título indisponível',
+            'ano'       => $ano ?? 'Ano desconhecido',
+            'poster'    => !empty($filme['poster_path']) ? $this->imageBaseUrl . $filme['poster_path'] : '',
+            'genre_ids' => array_map('intval', $filme['genre_ids'] ?? []),
         ];
     }
 
@@ -56,6 +64,11 @@ class TmdbService
             throw new Exception("Falha na comunicação com o TMDB (HTTP {$httpCode}): {$curlErro}");
         }
 
-        return json_decode($resposta, true);
+        $dados = json_decode($resposta, true);
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($dados)) {
+            throw new Exception('Resposta inválida recebida da API do TMDB.');
+        }
+
+        return $dados;
     }
 }
