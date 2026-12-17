@@ -1,21 +1,72 @@
+const formBusca = document.getElementById('form-busca');
+const inputBusca = document.getElementById('input-busca');
+const btnBuscar = document.getElementById('btn-buscar');
 const btnSortear = document.getElementById('btn-sortear');
+const listaBuscaDiv = document.getElementById('lista-busca');
 const resultadoDiv = document.getElementById('resultado');
 const resultadoMusicaDiv = document.getElementById('resultado-musica');
 
-// Evita que uma requisição de música antiga seja exibida após um novo sorteio de filme
+// Evita que uma requisição antiga seja exibida após uma nova escolha de filme
 let sorteioAtual = 0;
 
-btnSortear.addEventListener('click', async () => {
+formBusca.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+
+    const termo = inputBusca.value.trim();
+    if (!termo) {
+        return;
+    }
+
+    sorteioAtual += 1;
+    const idRequisicao = sorteioAtual;
+
+    btnBuscar.disabled = true;
+    btnBuscar.textContent = 'Buscando...';
+    listaBuscaDiv.innerHTML = '';
+
+    try {
+        const resposta = await fetch(`/api.php?busca=${encodeURIComponent(termo)}`);
+        const dados = await resposta.json();
+
+        if (!resposta.ok || !dados.sucesso) {
+            throw new Error(dados.erro || 'Erro inesperado ao pesquisar filmes.');
+        }
+
+        if (idRequisicao !== sorteioAtual) {
+            return;
+        }
+
+        renderizarListaBusca(dados.resultados || []);
+    } catch (erro) {
+        if (idRequisicao === sorteioAtual) {
+            listaBuscaDiv.appendChild(criarElementoErro(erro.message));
+        }
+    } finally {
+        btnBuscar.disabled = false;
+        btnBuscar.textContent = 'Buscar';
+    }
+});
+
+btnSortear.addEventListener('click', () => {
+    carregarFilme('/api.php', true);
+});
+
+async function carregarFilme(url, ehSorteio = false) {
     sorteioAtual += 1;
     const idSorteio = sorteioAtual;
 
     btnSortear.disabled = true;
-    btnSortear.textContent = 'Buscando filme...';
+    btnBuscar.disabled = true;
+    if (ehSorteio) {
+        btnSortear.textContent = 'Buscando filme...';
+    }
+
+    listaBuscaDiv.innerHTML = '';
     resultadoDiv.innerHTML = '';
     resultadoMusicaDiv.innerHTML = '';
 
     try {
-        const resposta = await fetch('/api.php');
+        const resposta = await fetch(url);
         const dados = await resposta.json();
 
         if (!resposta.ok || !dados.sucesso) {
@@ -26,18 +77,60 @@ btnSortear.addEventListener('click', async () => {
             return;
         }
 
-        resultadoDiv.appendChild(criarCardFilme(dados.filme, idSorteio));
+        resultadoDiv.appendChild(criarCardFilme(dados.filme, dados.analise || null, idSorteio));
     } catch (erro) {
         if (idSorteio === sorteioAtual) {
             resultadoDiv.appendChild(criarElementoErro(erro.message));
         }
     } finally {
         btnSortear.disabled = false;
+        btnBuscar.disabled = false;
         btnSortear.textContent = 'Escolher outro filme';
     }
-});
+}
 
-function criarCardFilme(filme, idSorteio) {
+function renderizarListaBusca(resultados) {
+    if (resultados.length === 0) {
+        const vazio = document.createElement('p');
+        vazio.className = 'busca-vazia';
+        vazio.textContent = 'Nenhum filme encontrado com esse título.';
+        listaBuscaDiv.appendChild(vazio);
+        return;
+    }
+
+    resultados.forEach((item) => {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'busca-item';
+
+        if (item.poster) {
+            const thumb = document.createElement('img');
+            thumb.src = item.poster;
+            thumb.alt = `Pôster de ${item.titulo}`;
+            botao.appendChild(thumb);
+        }
+
+        const info = document.createElement('div');
+        info.className = 'busca-item-info';
+
+        const titulo = document.createElement('strong');
+        titulo.textContent = item.titulo;
+        info.appendChild(titulo);
+
+        const ano = document.createElement('span');
+        ano.textContent = item.ano;
+        info.appendChild(ano);
+
+        botao.appendChild(info);
+        botao.addEventListener('click', () => {
+            carregarFilme(`/api.php?id=${encodeURIComponent(item.id)}`);
+        });
+
+        listaBuscaDiv.appendChild(botao);
+    });
+}
+
+function criarCardFilme(filme, analise, idSorteio) {
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -79,6 +172,10 @@ function criarCardFilme(filme, idSorteio) {
         const extras = filme.keywords.length > limite ? ` (+${filme.keywords.length - limite})` : '';
         keywords.textContent = `Keywords: ${exibidas}${extras}`;
         card.appendChild(keywords);
+    }
+
+    if (analise && analise.vetor) {
+        card.appendChild(criarBlocoAnalise(analise));
     }
 
     if (Number.isInteger(filme.ano)) {
@@ -128,6 +225,174 @@ async function buscarMusicaPorAno(ano, btnVibe, idSorteio) {
         btnVibe.disabled = false;
         btnVibe.textContent = `Buscar outra música: ${ano}`;
     }
+}
+
+function criarBlocoAnalise(analise) {
+    const bloco = document.createElement('div');
+    bloco.className = 'analise-vibe';
+
+    const cabecalho = document.createElement('div');
+    cabecalho.className = 'analise-topo';
+
+    const titulo = document.createElement('span');
+    titulo.textContent = 'Atributos do filme';
+    cabecalho.appendChild(titulo);
+
+    const clima = document.createElement('span');
+    clima.className = 'badge-clima';
+    clima.textContent = `Clima: ${analise.clima}`;
+    cabecalho.appendChild(clima);
+
+    bloco.appendChild(cabecalho);
+
+    const rotulos = {
+        energia: 'Energia',
+        tensao: 'Tensão',
+        melancolia: 'Melancolia',
+        grandiosidade: 'Grandiosidade',
+        nostalgia: 'Nostalgia',
+        sensualidade: 'Sensualidade',
+    };
+
+    Object.entries(rotulos).forEach(([chave, nome]) => {
+        const valor = Number(analise.vetor[chave] ?? 0);
+        const linha = document.createElement('div');
+        linha.className = 'eixo-linha';
+
+        const texto = document.createElement('div');
+        texto.className = 'eixo-texto';
+
+        const label = document.createElement('span');
+        label.textContent = nome;
+        const nota = document.createElement('strong');
+        nota.textContent = `${valor}/10`;
+
+        texto.appendChild(label);
+        texto.appendChild(nota);
+
+        const barra = document.createElement('div');
+        barra.className = 'eixo-barra';
+        const preenchimento = document.createElement('div');
+        preenchimento.className = 'eixo-preenchimento';
+        preenchimento.style.width = `${Math.max(0, Math.min(100, valor * 10))}%`;
+        barra.appendChild(preenchimento);
+
+        linha.appendChild(texto);
+        linha.appendChild(barra);
+        bloco.appendChild(linha);
+    });
+
+    if (Array.isArray(analise.keywords_aplicadas) && analise.keywords_aplicadas.length > 0) {
+        const aplicadas = document.createElement('p');
+        aplicadas.className = 'keywords-aplicadas';
+        aplicadas.textContent = `Fatores: ${analise.keywords_aplicadas.join(', ')}`;
+        bloco.appendChild(aplicadas);
+    }
+
+    if (analise.detalhamento) {
+        bloco.appendChild(criarPainelDetalhamento(analise.detalhamento, rotulos));
+    }
+
+    return bloco;
+}
+
+function criarPainelDetalhamento(detalhamento, rotulos) {
+    const details = document.createElement('details');
+    details.className = 'debug-calculo';
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'Ver detalhamento do cálculo';
+    details.appendChild(summary);
+
+    const conteudo = document.createElement('div');
+    conteudo.className = 'debug-conteudo';
+
+    // 1. Regra e ranking completo dos arquétipos de clima
+    if (detalhamento.regra_clima) {
+        conteudo.appendChild(criarSecaoDebug('Clima composto', [detalhamento.regra_clima]));
+    }
+
+    if (Array.isArray(detalhamento.climas_ranking) && detalhamento.climas_ranking.length > 0) {
+        const listaClimas = detalhamento.climas_ranking
+            .map((c) => `${c.nome} (${c.afinidade}%)`)
+            .join(' · ');
+        conteudo.appendChild(criarSecaoDebug('Ranking completo de climas', [listaClimas]));
+    }
+
+    // 2. Contribuição de cada gênero e média base
+    const linhasGeneros = [];
+    if (Array.isArray(detalhamento.generos) && detalhamento.generos.length > 0) {
+        detalhamento.generos.forEach((g) => {
+            linhasGeneros.push(
+                `${g.nome}: E ${g.energia} | T ${g.tensao} | M ${g.melancolia} | G ${g.grandiosidade} | N ${formatarDelta(g.ajuste_nostalgia)} | S ${g.sensualidade}`
+            );
+        });
+    } else {
+        linhasGeneros.push('Nenhum gênero reconhecido (usado perfil neutro).');
+    }
+
+    if (detalhamento.media_base) {
+        const b = detalhamento.media_base;
+        linhasGeneros.push(
+            `Média base: E ${b.energia} | T ${b.tensao} | M ${b.melancolia} | G ${b.grandiosidade} | S ${b.sensualidade}`
+        );
+    }
+    conteudo.appendChild(criarSecaoDebug('1. Base por gêneros (E/T/M/G/N/S)', linhasGeneros));
+
+    // 3. Nostalgia temporal
+    if (detalhamento.nostalgia_temporal) {
+        const nt = detalhamento.nostalgia_temporal;
+        const descAno = nt.ano ? `${nt.ano} (${nt.idade} anos)` : 'Ano desconhecido';
+        conteudo.appendChild(criarSecaoDebug('2. Nostalgia temporal', [
+            `${descAno} → base ${nt.base_temporal} + ajuste gêneros ${formatarDelta(nt.ajuste_generos)}`,
+        ]));
+    }
+
+    // 4. Keywords aplicadas e ignoradas
+    const linhasKw = [];
+    if (Array.isArray(detalhamento.keywords_detalhes) && detalhamento.keywords_detalhes.length > 0) {
+        detalhamento.keywords_detalhes.forEach((item) => {
+            const deltas = Object.entries(item.deltas)
+                .map(([eixo, val]) => `${rotulos[eixo] || eixo} ${formatarDelta(val)}`)
+                .join(', ');
+            linhasKw.push(`"${item.keyword}" (regra "${item.regra}"): ${deltas}`);
+        });
+    } else {
+        linhasKw.push('Nenhuma keyword do catálogo foi ativada.');
+    }
+    conteudo.appendChild(criarSecaoDebug('3. Ajustes por keywords', linhasKw));
+
+    if (Array.isArray(detalhamento.keywords_ignoradas) && detalhamento.keywords_ignoradas.length > 0) {
+        conteudo.appendChild(criarSecaoDebug(
+            'Keywords sem regra ainda',
+            [detalhamento.keywords_ignoradas.join(', ')]
+        ));
+    }
+
+    details.appendChild(conteudo);
+    return details;
+}
+
+function criarSecaoDebug(tituloTexto, linhas) {
+    const secao = document.createElement('div');
+    secao.className = 'debug-secao';
+
+    const titulo = document.createElement('strong');
+    titulo.textContent = tituloTexto;
+    secao.appendChild(titulo);
+
+    linhas.forEach((texto) => {
+        const p = document.createElement('p');
+        p.textContent = texto;
+        secao.appendChild(p);
+    });
+
+    return secao;
+}
+
+function formatarDelta(valor) {
+    const numero = Number(valor ?? 0);
+    return numero >= 0 ? `+${numero}` : `${numero}`;
 }
 
 function criarCardMusica(musica) {

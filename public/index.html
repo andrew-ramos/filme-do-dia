@@ -8,7 +8,22 @@
 </head>
 <body>
 
-    <button id="btn-sortear" type="button">Escolher filme do dia</button>
+    <div class="acoes-topo">
+        <form id="form-busca" class="form-busca">
+            <input
+                id="input-busca"
+                type="search"
+                placeholder="Buscar filme por título..."
+                aria-label="Buscar filme por título"
+                required
+            >
+            <button id="btn-buscar" type="submit">Buscar</button>
+        </form>
+
+        <button id="btn-sortear" type="button">Escolher filme do dia</button>
+    </div>
+
+    <div id="lista-busca" class="lista-busca"></div>
 
     <main class="resultados">
         <div id="resultado"></div>

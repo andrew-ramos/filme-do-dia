@@ -5,6 +5,7 @@ class TmdbService
     private string $apiKey;
     private string $baseUrl;
     private string $imageBaseUrl;
+    private string $thumbBaseUrl;
 
     public function __construct(string $apiKey)
     {
@@ -17,6 +18,7 @@ class TmdbService
         // Monta as URLs completas por partes para evitar corte na exibição
         $this->baseUrl = 'https://api.themoviedb.org/3';
         $this->imageBaseUrl = 'https://image.tmdb.org/t/p/w500';
+        $this->thumbBaseUrl = 'https://image.tmdb.org/t/p/w185';
     }
 
     public function buscarFilmeAleatorio(): array
@@ -43,6 +45,40 @@ class TmdbService
     }
 
     /**
+     * Pesquisa filmes pelo título no TMDB e retorna lista resumida para seleção.
+     */
+    public function buscarFilmesPorTitulo(string $termo, int $limite = 6): array
+    {
+        $termoLimpo = trim($termo);
+        if ($termoLimpo === '') {
+            throw new InvalidArgumentException('Informe um título para pesquisar.');
+        }
+
+        $query = urlencode($termoLimpo);
+        $endpoint = "/search/movie?api_key={$this->apiKey}&language=pt-BR&query={$query}&include_adult=false";
+        $dados = $this->fazerRequisicao($endpoint);
+
+        $resultados = array_slice($dados['results'] ?? [], 0, max(1, $limite));
+        $lista = [];
+
+        foreach ($resultados as $filme) {
+            $id = (int) ($filme['id'] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+
+            $lista[] = [
+                'id'     => $id,
+                'titulo' => $filme['title'] ?? 'Título indisponível',
+                'ano'    => $this->extrairAno($filme['release_date'] ?? null) ?? 'Ano desconhecido',
+                'poster' => !empty($filme['poster_path']) ? $this->thumbBaseUrl . $filme['poster_path'] : '',
+            ];
+        }
+
+        return $lista;
+    }
+
+    /**
      * Busca detalhes completos do filme (sinopse, nota, gêneros, keywords e diretor) em uma única chamada.
      */
     public function buscarDetalhesFilme(int $filmeId): array
@@ -54,10 +90,7 @@ class TmdbService
         $endpoint = "/movie/{$filmeId}?api_key={$this->apiKey}&language=pt-BR&append_to_response=keywords,credits";
         $detalhes = $this->fazerRequisicao($endpoint);
 
-        $ano = null;
-        if (!empty($detalhes['release_date']) && preg_match('/^\d{4}/', $detalhes['release_date'], $matches)) {
-            $ano = (int) $matches[0];
-        }
+        $ano = $this->extrairAno($detalhes['release_date'] ?? null);
 
         $generosLista = $detalhes['genres'] ?? [];
         $generos = array_values(array_filter(array_map(
@@ -97,6 +130,15 @@ class TmdbService
             'genre_ids' => $genreIds,
             'keywords'  => $keywords,
         ];
+    }
+
+    private function extrairAno(?string $releaseDate): ?int
+    {
+        if (!empty($releaseDate) && preg_match('/^\d{4}/', $releaseDate, $matches)) {
+            return (int) $matches[0];
+        }
+
+        return null;
     }
 
     private function fazerRequisicao(string $endpoint): array

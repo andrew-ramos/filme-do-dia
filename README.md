@@ -35,8 +35,9 @@ filme-do-dia/
 │   ├── musica.php          # Endpoint interno que retorna a música compatível em JSON
 │   └── index.html          # Estrutura HTML principal
 ├── src/                    # Código-fonte e regras de negócio
-│   ├── DeezerService.php   # Classe responsável pela busca de músicas na API da Deezer
-│   └── TmdbService.php     # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
+│   ├── DeezerService.php          # Classe responsável pela busca de músicas na API da Deezer
+│   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
+│   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
 ├── .gitignore              # Proteção contra envio de arquivos locais (.env)
 └── README.md               # Documentação do projeto
@@ -91,11 +92,19 @@ filme-do-dia/
 
 ### 🚀 v2 — Motor de Match por Content-Based Filtering (Espaço Vetorial)
 - [x] **Fase 1 (Dados — `TmdbService.php`):** Buscar detalhes completos do filme no TMDB (`keywords`, `credits`/diretor, gêneros, nota média e sinopse) e exibir na interface
-- [ ] **Fase 2 (Lógica — `MovieAnalyzerService.php`):** Traduzir os dados do filme para um vetor de atributos emocionais e culturais (ex.: Nostalgia, Energia, Clima) e exibir o perfil calculado na tela
+- [x] **Fase 2 (Lógica — `MovieAnalyzerService.php`):** Traduzir os dados do filme para um vetor de atributos emocionais e culturais (ex.: Nostalgia, Energia, Sensualidade, Clima) e exibir o perfil calculado na tela
+- [x] **Pré-Fase 3 (Busca por Título):** Permitir pesquisar filmes específicos por título no TMDB (além do sorteio aleatório) para facilitar testes e calibração do analisador
 - [ ] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo de músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer) e calcular a similaridade matemática para recomendar a música com maior afinidade
 
-### 💡 Evoluções Futuras (Secundário)
-- [ ] Adicionar player de áudio/preview da música recomendada
+### 🎧 v3 — Gerador de Playlist Baseada no Filme
+- [ ] Expandir o retorno do match único para uma **playlist com pelo menos 10 músicas** ordenadas por afinidade vetorial com o filme sorteado/buscado (com controle de variedade de artistas e player de áudio/preview)
+
+### 🔄 v4 — Caminho Inverso (Música → Filmes)
+- [ ] Inverter o fluxo do motor vetorial: permitir selecionar ou buscar uma música e recomendar **um ou mais filmes** com maior afinidade matemática a partir da base local de filmes analisados no SQLite
+
+### 💡 Evoluções Futuras & Refinamentos (Secundário)
+- [ ] Adicionar player de áudio/preview das músicas recomendadas
+- [ ] Explorar badges e pontos de corte culturais fora do vetor emocional: **`Nacionalidade`** (usar o país/idioma de origem do filme como critério de corte/filtro ao traduzir para a música), **`Clássico`** e **`Cultura Web/Viral`**
 - [ ] Refatoração visual e de estilo da interface (manter layout atual simples durante os testes do motor v2)
 - [ ] Adicionar filtro por gênero antes do sorteio do filme
 - [ ] Criar histórico de filmes e matches já sorteados no SQLite
