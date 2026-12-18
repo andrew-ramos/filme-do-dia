@@ -25,6 +25,9 @@ A estrutura segue o princípio de **Separação de Responsabilidades (*Separatio
 
 ```text
 filme-do-dia/
+├── database/               # Definição e arquivos locais do banco SQLite
+│   ├── schema.sql          # Estrutura das tabelas (músicas, gêneros, keywords e arquétipos)
+│   └── seed.php            # Script CLI para carga inicial e enriquecimento via Deezer
 ├── public/                 # Diretório raiz público (Document Root do Nginx)
 │   ├── assets/             # Arquivos estáticos separados por responsabilidade
 │   │   ├── css/
@@ -35,11 +38,12 @@ filme-do-dia/
 │   ├── musica.php          # Endpoint interno que retorna a música compatível em JSON
 │   └── index.html          # Estrutura HTML principal
 ├── src/                    # Código-fonte e regras de negócio
+│   ├── Database.php               # Classe responsável pela conexão SQLite via PDO
 │   ├── DeezerService.php          # Classe responsável pela busca de músicas na API da Deezer
 │   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
 │   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
-├── .gitignore              # Proteção contra envio de arquivos locais (.env)
+├── .gitignore              # Proteção contra envio de arquivos locais (.env e banco .sqlite)
 └── README.md               # Documentação do projeto
 ```
 
@@ -48,7 +52,7 @@ filme-do-dia/
 ## 🚀 Como Executar Localmente
 
 ### Pré-requisitos
-* PHP 8.0 ou superior com a extensão `php-curl` habilitada
+* PHP 8.0 ou superior com as extensões `php-curl` e `php-sqlite3` (`pdo_sqlite`) habilitadas
 * Uma chave de API gratuita gerada no [TMDB](https://themoviedb.org)
 
 ### Passo a passo

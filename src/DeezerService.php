@@ -46,6 +46,61 @@ class DeezerService
     }
 
     /**
+     * Busca metadados completos de uma faixa específica na Deezer para enriquecer o catálogo local.
+     */
+    public function buscarFaixaPorArtistaETitulo(string $artista, string $titulo): ?array
+    {
+        $consultas = [
+            sprintf('artist:"%s" track:"%s"', trim($artista), trim($titulo)),
+            trim($artista) . ' ' . trim($titulo),
+        ];
+
+        $faixaEncontrada = null;
+        foreach ($consultas as $consulta) {
+            try {
+                $dados = $this->fazerRequisicao('/search/track?q=' . urlencode($consulta) . '&limit=3');
+            } catch (Exception) {
+                continue;
+            }
+
+            if (!empty($dados['data'][0]['id'])) {
+                $faixaEncontrada = $dados['data'][0];
+                break;
+            }
+        }
+
+        if ($faixaEncontrada === null) {
+            return null;
+        }
+
+        $trackId = (int) $faixaEncontrada['id'];
+        try {
+            $detalhes = $this->fazerRequisicao("/track/{$trackId}");
+        } catch (Exception) {
+            $detalhes = $faixaEncontrada;
+        }
+
+        $ano = null;
+        $releaseDate = $detalhes['release_date'] ?? '';
+        if (preg_match('/^\d{4}/', $releaseDate, $matches)) {
+            $ano = (int) $matches[0];
+        }
+
+        return [
+            'provedor'    => 'deezer',
+            'provedor_id' => (string) $trackId,
+            'isrc'        => $detalhes['isrc'] ?? null,
+            'titulo'      => $detalhes['title'] ?? $titulo,
+            'artista'     => $detalhes['artist']['name'] ?? $artista,
+            'album'       => $detalhes['album']['title'] ?? '',
+            'ano'         => $ano,
+            'url_capa'    => $detalhes['album']['cover_big'] ?? $detalhes['album']['cover_medium'] ?? '',
+            'url_externa' => $detalhes['link'] ?? '',
+            'url_preview' => $detalhes['preview'] ?? null,
+        ];
+    }
+
+    /**
      * Tenta localizar playlists representativas do ano ou da década em ordem de especificidade.
      */
     private function buscarPlaylistsPorAno(int $ano): array
