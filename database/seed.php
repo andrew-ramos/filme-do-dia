@@ -129,7 +129,7 @@ $keywords = [
 ];
 
 $arquetipos = [
-    ['Épico',         8.0,  null, null, 9.0,  null, null],
+    ['Épico',         7.5,  null, null, 9.0,  null, null],
     ['Sombrio',       null, 9.5,  5.0,  null, null, null],
     ['Adrenalina',    9.0,  8.0,  null, null, null, null],
     ['Dinâmico',      8.0,  5.0,  3.0,  null, null, null],

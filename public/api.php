@@ -2,6 +2,7 @@
 // Define que a resposta deste arquivo sempre será JSON, não HTML
 header('Content-Type: application/json; charset=utf-8');
 
+require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/TmdbService.php';
 require_once __DIR__ . '/../src/MovieAnalyzerService.php';
 
@@ -39,7 +40,8 @@ try {
         $filme = $tmdb->buscarFilmeAleatorio();
     }
 
-    $analyzer = new MovieAnalyzerService();
+    $pdo = (new Database())->getConnection();
+    $analyzer = new MovieAnalyzerService($pdo);
     $analise = $analyzer->analisar($filme);
 
     // Retorna status HTTP 200 com os dados do filme e o perfil vetorial calculado
