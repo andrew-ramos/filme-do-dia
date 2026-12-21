@@ -41,6 +41,7 @@ filme-do-dia/
 │   ├── Database.php               # Classe responsável pela conexão SQLite via PDO
 │   ├── DeezerService.php          # Classe responsável pela busca de músicas na API da Deezer
 │   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
+│   ├── MusicMatcherService.php    # Classe responsável pelo match vetorial (Distância Euclidiana)
 │   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
 ├── .gitignore              # Proteção contra envio de arquivos locais (.env e banco .sqlite)
