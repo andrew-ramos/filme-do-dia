@@ -151,7 +151,6 @@ class TmdbService
         $resposta = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlErro = curl_error($ch);
-        curl_close($ch);
 
         if ($httpCode !== 200 || !$resposta) {
             throw new Exception("Falha na comunicação com o TMDB (HTTP {$httpCode}): {$curlErro}");
