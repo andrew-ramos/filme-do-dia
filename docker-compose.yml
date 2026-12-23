@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: filme-do-dia-php
+    env_file:
+      - .env
     volumes:
       - .:/var/www/html
       - ./docker/php/custom.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro

@@ -114,6 +114,13 @@ filme-do-dia/
 - [ ] Adicionar filtro por gênero antes do sorteio do filme
 - [ ] Criar histórico de filmes e matches já sorteados no SQLite
 
+#### 🛠️ Sistema de Ingestão e Curadoria Musical (Roadmap Técnico)
+Visando a expansão da base de músicas com dados manuais, a arquitetura futura seguirá:
+- **Origem Delimitada:** Campos para identificar a fonte (ex.: `origem` = 'seed', 'import', 'api').
+- **Deduplicação:** Implementação de índice único (ex.: `provedor_id` ou `ISRC`) com estratégia de *upsert*.
+- **Camada de Serviço:** `MusicIngestionService` para validação de tipos, normalização e transações seguras (PDO `beginTransaction`).
+- **Interface:** Suporte a carga via JSON (CLI ou Endpoint protegido) para garantir integridade e qualidade dos dados.
+
 ---
 
 ## 📄 Licença
