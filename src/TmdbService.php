@@ -119,9 +119,10 @@ class TmdbService
         $sinopse = trim((string) ($detalhes['overview'] ?? ''));
 
         return [
-            'id'        => (int) ($detalhes['id'] ?? $filmeId),
-            'titulo'    => $detalhes['title'] ?? 'Título indisponível',
-            'ano'       => $ano ?? 'Ano desconhecido',
+            'id'              => (int) ($detalhes['id'] ?? $filmeId),
+            'titulo'          => $detalhes['title'] ?? 'Título indisponível',
+            'titulo_original' => trim((string) ($detalhes['original_title'] ?? '')),
+            'ano'             => $ano ?? 'Ano desconhecido',
             'poster'    => !empty($detalhes['poster_path']) ? $this->imageBaseUrl . $detalhes['poster_path'] : '',
             'sinopse'   => $sinopse !== '' ? $sinopse : 'Sinopse indisponível.',
             'nota'      => round((float) ($detalhes['vote_average'] ?? 0), 1),

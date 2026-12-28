@@ -76,6 +76,8 @@ class MusicMatcherService
                 'url_externa'    => $musica['url_externa'] ?? '',
                 'url_preview'    => $musica['url_preview'] ?? null,
                 'clima_sugerido' => $musica['clima_sugerido'] ?? '',
+                'origem'         => $musica['origem'] ?? 'seed',
+                'origem_match'   => 'vector',
                 'vetor'          => $vetorMusica,
                 'distancia'      => round($distancia, 2),
                 'afinidade'      => round($afinidade, 1),
@@ -143,11 +145,13 @@ class MusicMatcherService
 
     private function carregarMusicas(): array
     {
+        // Ignora faixas ainda não calibradas (vetor_calibrado = 0) para não distorcer a Distância Euclidiana
         $stmt = $this->pdo->query(
-            'SELECT id, titulo, artista, album, ano, url_capa, provedor, provedor_id, isrc,
+            'SELECT id, titulo, artista, album, ano, url_capa, origem, provedor, provedor_id, isrc,
                     url_externa, url_preview, energia, tensao, melancolia, grandiosidade,
                     nostalgia, sensualidade, clima_sugerido
-             FROM musicas'
+             FROM musicas
+             WHERE vetor_calibrado = 1'
         );
 
         return $stmt->fetchAll();

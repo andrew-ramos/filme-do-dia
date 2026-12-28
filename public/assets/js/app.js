@@ -5,6 +5,14 @@ const btnSortear = document.getElementById('btn-sortear');
 const listaBuscaDiv = document.getElementById('lista-busca');
 const resultadoDiv = document.getElementById('resultado');
 const resultadoMusicaDiv = document.getElementById('resultado-musica');
+const devToggleWrap = document.getElementById('dev-toggle-ingestao-wrap');
+const toggleIngerirTrilha = document.getElementById('toggle-ingerir-trilha');
+
+// Exibe o toggle de ingestão automática apenas em ambiente de desenvolvimento local
+const emDesenvolvimento = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+if (devToggleWrap && emDesenvolvimento) {
+    devToggleWrap.hidden = false;
+}
 
 // Evita que uma requisição antiga seja exibida após uma nova escolha de filme
 let sorteioAtual = 0;
@@ -185,7 +193,7 @@ function criarCardFilme(filme, analise, idSorteio) {
         btnVibe.textContent = 'Buscar música com essa vibe';
 
         btnVibe.addEventListener('click', () => {
-            buscarMusicaPorVetor(analise.vetor, btnVibe, idSorteio);
+            buscarMusicaPorVetor(analise.vetor, filme, btnVibe, idSorteio);
         });
 
         card.appendChild(btnVibe);
@@ -199,7 +207,7 @@ function criarCardFilme(filme, analise, idSorteio) {
     return card;
 }
 
-async function buscarMusicaPorVetor(vetor, btnVibe, idSorteio) {
+async function buscarMusicaPorVetor(vetor, filme, btnVibe, idSorteio) {
     btnVibe.disabled = true;
     btnVibe.textContent = 'Buscando música...';
     resultadoMusicaDiv.innerHTML = '';
@@ -212,7 +220,21 @@ async function buscarMusicaPorVetor(vetor, btnVibe, idSorteio) {
             grandiosidade: vetor.grandiosidade ?? 0,
             nostalgia: vetor.nostalgia ?? 0,
             sensualidade: vetor.sensualidade ?? 0,
+            playlist: '1',
         });
+
+        if (filme && filme.titulo) {
+            params.set('titulo', filme.titulo);
+        }
+        if (filme && filme.titulo_original) {
+            params.set('titulo_original', filme.titulo_original);
+        }
+        if (filme && Number.isInteger(filme.ano)) {
+            params.set('ano', String(filme.ano));
+        }
+        if (emDesenvolvimento && toggleIngerirTrilha && toggleIngerirTrilha.checked) {
+            params.set('ingerir', '1');
+        }
 
         const resposta = await fetch(`/musica.php?${params.toString()}`);
         const dados = await resposta.json();
@@ -226,6 +248,10 @@ async function buscarMusicaPorVetor(vetor, btnVibe, idSorteio) {
         }
 
         resultadoMusicaDiv.appendChild(criarCardMusica(dados.musica));
+
+        if (Array.isArray(dados.playlist) && dados.playlist.length > 0) {
+            resultadoMusicaDiv.appendChild(criarListaPlaylist(dados.playlist));
+        }
     } catch (erro) {
         if (idSorteio === sorteioAtual) {
             resultadoMusicaDiv.appendChild(criarElementoErro(erro.message));
@@ -440,6 +466,55 @@ function criarCardMusica(musica) {
     }
 
     return card;
+}
+
+function criarBadgeOrigem(origemMatch) {
+    const badge = document.createElement('span');
+    if (origemMatch === 'soundtrack') {
+        badge.className = 'badge-origem badge-origem-trilha';
+        badge.textContent = 'Na trilha oficial';
+    } else {
+        badge.className = 'badge-origem badge-origem-vibe';
+        badge.textContent = 'Mesma vibe';
+    }
+    return badge;
+}
+
+function criarListaPlaylist(playlist) {
+    const container = document.createElement('div');
+    container.className = 'card card-playlist';
+
+    const titulo = document.createElement('h3');
+    titulo.textContent = 'Playlist sugerida';
+    container.appendChild(titulo);
+
+    const lista = document.createElement('ul');
+    lista.className = 'playlist-itens';
+
+    playlist.forEach((faixa) => {
+        const item = document.createElement('li');
+        item.className = 'playlist-item';
+
+        const info = document.createElement('div');
+        info.className = 'playlist-info';
+
+        const nome = document.createElement('strong');
+        nome.textContent = faixa.titulo || 'Sem título';
+
+        const artista = document.createElement('span');
+        const afinidadeTxt = faixa.afinidade !== undefined ? ` · ${faixa.afinidade}%` : '';
+        artista.textContent = `${faixa.artista || 'Artista desconhecido'}${afinidadeTxt}`;
+
+        info.appendChild(nome);
+        info.appendChild(artista);
+
+        item.appendChild(info);
+        item.appendChild(criarBadgeOrigem(faixa.origem_match));
+        lista.appendChild(item);
+    });
+
+    container.appendChild(lista);
+    return container;
 }
 
 function criarBlocoAnaliseMusica(musica) {

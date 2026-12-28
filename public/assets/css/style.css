@@ -330,6 +330,102 @@ button:disabled {
     background-color: #8f2dff;
 }
 
+.card-playlist {
+    margin-top: 16px;
+    text-align: left;
+}
+
+.card-playlist h3 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    color: #ffffff;
+}
+
+.playlist-itens {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.playlist-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.playlist-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.playlist-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.playlist-info strong {
+    font-size: 13px;
+    color: #f0f0f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playlist-info span {
+    font-size: 12px;
+    color: #9e9e9e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.badge-origem {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.badge-origem-trilha {
+    background-color: rgba(255, 193, 7, 0.16);
+    color: #ffd54f;
+}
+
+.badge-origem-vibe {
+    background-color: rgba(143, 45, 255, 0.18);
+    color: #c994ff;
+}
+
+.dev-toggle-ingestao {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px dashed #444444;
+    background-color: #161616;
+    color: #b5b5b5;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.dev-toggle-ingestao[hidden] {
+    display: none;
+}
+
 .aviso {
     margin-top: 14px !important;
     font-size: 14px !important;

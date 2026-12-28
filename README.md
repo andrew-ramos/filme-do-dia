@@ -140,6 +140,7 @@ filme-do-dia/
 - [ ] Adicionar player de áudio/preview das músicas recomendadas
 - [ ] Explorar badges e pontos de corte culturais fora do vetor emocional: **`Nacionalidade`** (usar o país/idioma de origem do filme como critério de corte/filtro ao traduzir para a música), **`Clássico`** e **`Cultura Web/Viral`**
 - [ ] Refatoração visual e de estilo da interface (manter layout atual simples durante os testes do motor v2)
+- [ ] **Filtragem de álbuns tributo/cover e deduplicação de candidatos:** Refinar a heurística de `SoundtrackFinderService` para descartar coletâneas genéricas/tributos (ex.: *"Friday Night At The Movies"*, *"(From '...')"*) e deduplicar versões repetidas de uma mesma faixa antes da ingestão e exibição na playlist
 - [ ] Adicionar filtro por gênero antes do sorteio do filme
 - [ ] Criar histórico de filmes e matches já sorteados no SQLite
 
@@ -148,6 +149,7 @@ Visando a expansão da base de músicas com dados manuais, a arquitetura futura 
 - **Origem Delimitada (implementado):** Colunas `origem` (ex.: `'seed'`, `'soundtrack_api'`, `'import'`) e `vetor_calibrado` na tabela `musicas` com migração incremental em `Database::inicializarSchema()`.
 - **Deduplicação (implementado):** Índices únicos em `deezer_id` (parcial, ignorando `NULL`/vazio) e `(LOWER(titulo), LOWER(artista))`, além de `UNIQUE (provedor, provedor_id)`.
 - **Camada de Serviço (implementado):** `MusicIngestionService` para validação de tipos, normalização, deduplicação (`deezer_id` e `titulo + artista`), marcação `vetor_calibrado` e transações seguras (PDO `beginTransaction`/`commit`/`rollBack`). Reutilizado por `database/seed.php`.
+- **Playlist Composta & Filtro de Calibração (implementado):** `MusicMatcherService` considera apenas músicas com `vetor_calibrado = 1`. O endpoint `public/musica.php` suporta `playlist=1` (combinando trilha oficial licenciada com badge **`Na trilha oficial`** e faixas vetoriais com badge **`Mesma vibe`**), priorizando `titulo_original` do TMDB na busca da Deezer e oferecendo ingestão opt-in (`ingerir=1`, acionável via checkbox exclusivo de ambiente de desenvolvimento local).
 - **Interface:** Suporte a carga via JSON (CLI ou Endpoint protegido) para garantir integridade e qualidade dos dados.
 
 ---
