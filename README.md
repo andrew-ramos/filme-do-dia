@@ -124,7 +124,7 @@ filme-do-dia/
 - [x] **Fase 1 (Dados — `TmdbService.php`):** Buscar detalhes completos do filme no TMDB (`keywords`, `credits`/diretor, gêneros, nota média e sinopse) e exibir na interface
 - [x] **Fase 2 (Lógica — `MovieAnalyzerService.php`):** Traduzir os dados do filme para um vetor de atributos emocionais e culturais (ex.: Nostalgia, Energia, Sensualidade, Clima) e exibir o perfil calculado na tela
 - [x] **Pré-Fase 3 (Busca por Título):** Permitir pesquisar filmes específicos por título no TMDB (além do sorteio aleatório) para facilitar testes e calibração do analisador
-- [ ] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo de músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer) e calcular a similaridade matemática para recomendar a música com maior afinidade
+- [x] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo de músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer) e calcular a similaridade matemática para recomendar a música com maior afinidade
 
 ### 🎧 v3 — Gerador de Playlist Baseada no Filme
 - [ ] Expandir o retorno do match único para uma **playlist com pelo menos 10 músicas** ordenadas por afinidade vetorial com o filme sorteado/buscado (com controle de variedade de artistas e player de áudio/preview)

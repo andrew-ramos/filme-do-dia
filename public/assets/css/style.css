@@ -321,6 +321,15 @@ button:disabled {
     text-transform: uppercase;
 }
 
+.badge-clima-musica {
+    background-color: rgba(143, 45, 255, 0.18);
+    color: #c994ff;
+}
+
+.eixo-preenchimento-musica {
+    background-color: #8f2dff;
+}
+
 .aviso {
     margin-top: 14px !important;
     font-size: 14px !important;

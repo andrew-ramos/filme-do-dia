@@ -178,34 +178,43 @@ function criarCardFilme(filme, analise, idSorteio) {
         card.appendChild(criarBlocoAnalise(analise));
     }
 
-    if (Number.isInteger(filme.ano)) {
+    if (analise && analise.vetor) {
         const btnVibe = document.createElement('button');
         btnVibe.type = 'button';
         btnVibe.className = 'btn-vibe';
-        btnVibe.textContent = `Buscar música com essa vibe: ${filme.ano}`;
+        btnVibe.textContent = 'Buscar música com essa vibe';
 
         btnVibe.addEventListener('click', () => {
-            buscarMusicaPorAno(filme.ano, btnVibe, idSorteio);
+            buscarMusicaPorVetor(analise.vetor, btnVibe, idSorteio);
         });
 
         card.appendChild(btnVibe);
     } else {
         const aviso = document.createElement('p');
         aviso.className = 'aviso';
-        aviso.textContent = 'Ano indisponível para buscar música correspondente.';
+        aviso.textContent = 'Vetor de atributos indisponível para buscar música correspondente.';
         card.appendChild(aviso);
     }
 
     return card;
 }
 
-async function buscarMusicaPorAno(ano, btnVibe, idSorteio) {
+async function buscarMusicaPorVetor(vetor, btnVibe, idSorteio) {
     btnVibe.disabled = true;
     btnVibe.textContent = 'Buscando música...';
     resultadoMusicaDiv.innerHTML = '';
 
     try {
-        const resposta = await fetch(`/musica.php?ano=${encodeURIComponent(ano)}`);
+        const params = new URLSearchParams({
+            energia: vetor.energia ?? 0,
+            tensao: vetor.tensao ?? 0,
+            melancolia: vetor.melancolia ?? 0,
+            grandiosidade: vetor.grandiosidade ?? 0,
+            nostalgia: vetor.nostalgia ?? 0,
+            sensualidade: vetor.sensualidade ?? 0,
+        });
+
+        const resposta = await fetch(`/musica.php?${params.toString()}`);
         const dados = await resposta.json();
 
         if (!resposta.ok || !dados.sucesso) {
@@ -223,7 +232,7 @@ async function buscarMusicaPorAno(ano, btnVibe, idSorteio) {
         }
     } finally {
         btnVibe.disabled = false;
-        btnVibe.textContent = `Buscar outra música: ${ano}`;
+        btnVibe.textContent = 'Buscar outra música com essa vibe';
     }
 }
 
@@ -399,16 +408,19 @@ function criarCardMusica(musica) {
     const card = document.createElement('div');
     card.className = 'card card-musica';
 
-    if (musica.capa) {
+    const capaUrl = musica.capa || musica.url_capa;
+    if (capaUrl) {
         const img = document.createElement('img');
-        img.src = musica.capa;
+        img.src = capaUrl;
         img.alt = `Capa do álbum de ${musica.artista}`;
         card.appendChild(img);
     }
 
     const badge = document.createElement('span');
     badge.className = 'badge-musica';
-    badge.textContent = 'Match musical';
+    badge.textContent = musica.afinidade !== undefined
+        ? `Match musical · ${musica.afinidade}%`
+        : 'Match musical';
     card.appendChild(badge);
 
     const titulo = document.createElement('h2');
@@ -416,9 +428,126 @@ function criarCardMusica(musica) {
     card.appendChild(titulo);
 
     card.appendChild(criarLinhaMetadado('Artista: ', musica.artista));
-    card.appendChild(criarLinhaMetadado('Ano: ', musica.ano));
+    if (musica.album) {
+        card.appendChild(criarLinhaMetadado('Álbum: ', musica.album));
+    }
+    if (musica.ano !== null && musica.ano !== undefined) {
+        card.appendChild(criarLinhaMetadado('Ano: ', musica.ano));
+    }
+
+    if (musica.vetor) {
+        card.appendChild(criarBlocoAnaliseMusica(musica));
+    }
 
     return card;
+}
+
+function criarBlocoAnaliseMusica(musica) {
+    const bloco = document.createElement('div');
+    bloco.className = 'analise-vibe';
+
+    const cabecalho = document.createElement('div');
+    cabecalho.className = 'analise-topo';
+
+    const titulo = document.createElement('span');
+    titulo.textContent = 'Atributos da música';
+    cabecalho.appendChild(titulo);
+
+    if (musica.clima_sugerido) {
+        const clima = document.createElement('span');
+        clima.className = 'badge-clima badge-clima-musica';
+        clima.textContent = `Clima: ${musica.clima_sugerido}`;
+        cabecalho.appendChild(clima);
+    }
+
+    bloco.appendChild(cabecalho);
+
+    const rotulos = {
+        energia: 'Energia',
+        tensao: 'Tensão',
+        melancolia: 'Melancolia',
+        grandiosidade: 'Grandiosidade',
+        nostalgia: 'Nostalgia',
+        sensualidade: 'Sensualidade',
+    };
+
+    Object.entries(rotulos).forEach(([chave, nome]) => {
+        const valor = Number(musica.vetor[chave] ?? 0);
+        const comp = musica.comparativo ? musica.comparativo[chave] : null;
+
+        const linha = document.createElement('div');
+        linha.className = 'eixo-linha';
+
+        const texto = document.createElement('div');
+        texto.className = 'eixo-texto';
+
+        const label = document.createElement('span');
+        label.textContent = nome;
+        const nota = document.createElement('strong');
+        nota.textContent = comp && comp.diferenca !== undefined
+            ? `${valor}/10 (Δ ${comp.diferenca})`
+            : `${valor}/10`;
+
+        texto.appendChild(label);
+        texto.appendChild(nota);
+
+        const barra = document.createElement('div');
+        barra.className = 'eixo-barra';
+        const preenchimento = document.createElement('div');
+        preenchimento.className = 'eixo-preenchimento eixo-preenchimento-musica';
+        preenchimento.style.width = `${Math.max(0, Math.min(100, valor * 10))}%`;
+        barra.appendChild(preenchimento);
+
+        linha.appendChild(texto);
+        linha.appendChild(barra);
+        bloco.appendChild(linha);
+    });
+
+    if (musica.distancia !== undefined || (Array.isArray(musica.candidatas_top) && musica.candidatas_top.length > 0)) {
+        const detalhes = document.createElement('details');
+        detalhes.className = 'debug-calculo';
+
+        const resumo = document.createElement('summary');
+        resumo.textContent = 'Ver detalhes do match';
+        detalhes.appendChild(resumo);
+
+        const conteudo = document.createElement('div');
+        conteudo.className = 'debug-conteudo';
+
+        if (musica.distancia !== undefined) {
+            const secaoDist = document.createElement('div');
+            secaoDist.className = 'debug-secao';
+            const distTitulo = document.createElement('strong');
+            distTitulo.textContent = 'Distância Euclidiana (6D)';
+            const distTexto = document.createElement('p');
+            distTexto.textContent = `${musica.distancia} (quanto menor, maior a afinidade)`;
+            secaoDist.appendChild(distTitulo);
+            secaoDist.appendChild(distTexto);
+            conteudo.appendChild(secaoDist);
+        }
+
+        if (Array.isArray(musica.candidatas_top) && musica.candidatas_top.length > 0) {
+            const secaoTop = document.createElement('div');
+            secaoTop.className = 'debug-secao';
+            const topTitulo = document.createElement('strong');
+            topTitulo.textContent = 'Top candidatas sorteadas';
+            secaoTop.appendChild(topTitulo);
+
+            musica.candidatas_top.forEach((cand, idx) => {
+                const p = document.createElement('p');
+                const anoTxt = cand.ano ? ` (${cand.ano})` : '';
+                p.textContent = `${idx + 1}. ${cand.titulo} — ${cand.artista}${anoTxt} · ${cand.afinidade}%`;
+                secaoTop.appendChild(p);
+            });
+
+            conteudo.appendChild(secaoTop);
+        }
+
+        detalhes.appendChild(conteudo);
+        bloco.appendChild(detalhes);
+    }
+
+    return bloco;
 }
 
 function criarLinhaMetadado(rotulo, valor) {
