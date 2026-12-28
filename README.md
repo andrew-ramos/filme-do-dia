@@ -47,6 +47,7 @@ filme-do-dia/
 │   ├── Database.php               # Classe responsável pela conexão SQLite via PDO
 │   ├── DeezerService.php          # Classe responsável pela busca de músicas na API da Deezer
 │   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
+│   ├── MusicIngestionService.php  # Serviço de ingestão, validação, deduplicação e upsert musical
 │   ├── MusicMatcherService.php    # Classe responsável pelo match vetorial (Distância Euclidiana)
 │   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .dockerignore           # Exclusões do build context (segredos, .git, banco local, docs)
@@ -143,7 +144,7 @@ filme-do-dia/
 Visando a expansão da base de músicas com dados manuais, a arquitetura futura seguirá:
 - **Origem Delimitada (implementado):** Colunas `origem` (ex.: `'seed'`, `'soundtrack_api'`, `'import'`) e `vetor_calibrado` na tabela `musicas` com migração incremental em `Database::inicializarSchema()`.
 - **Deduplicação (implementado):** Índices únicos em `deezer_id` (parcial, ignorando `NULL`/vazio) e `(LOWER(titulo), LOWER(artista))`, além de `UNIQUE (provedor, provedor_id)`.
-- **Camada de Serviço:** `MusicIngestionService` para validação de tipos, normalização e transações seguras (PDO `beginTransaction`).
+- **Camada de Serviço (implementado):** `MusicIngestionService` para validação de tipos, normalização, deduplicação (`deezer_id` e `titulo + artista`), marcação `vetor_calibrado` e transações seguras (PDO `beginTransaction`/`commit`/`rollBack`). Reutilizado por `database/seed.php`.
 - **Interface:** Suporte a carga via JSON (CLI ou Endpoint protegido) para garantir integridade e qualidade dos dados.
 
 ---

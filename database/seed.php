@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/DeezerService.php';
+require_once __DIR__ . '/../src/MusicIngestionService.php';
 
 $enriquecerComDeezer = in_array('--enriquecer', $argv ?? [], true)
     || in_array('--deezer', $argv ?? [], true);
@@ -445,54 +446,29 @@ try {
         ]);
     }
 
-    // 4. Catálogo inicial de músicas (idempotente por titulo + artista)
-    $stmtBuscarMusica = $pdo->prepare(
-        'SELECT id, url_capa FROM musicas WHERE LOWER(titulo) = LOWER(:titulo) AND LOWER(artista) = LOWER(:artista) LIMIT 1'
-    );
-    $stmtInsertMusica = $pdo->prepare(
-        'INSERT INTO musicas (titulo, artista, ano, origem, energia, tensao, melancolia, grandiosidade, nostalgia, sensualidade, clima_sugerido, vetor_calibrado)
-         VALUES (:titulo, :artista, :ano, :origem, :energia, :tensao, :melancolia, :grandiosidade, :nostalgia, :sensualidade, :clima_sugerido, :vetor_calibrado)'
-    );
-    $stmtUpdateVetores = $pdo->prepare(
-        'UPDATE musicas
-         SET ano = :ano,
-             origem = CASE WHEN origem IS NULL OR origem = "" THEN :origem ELSE origem END,
-             energia = :energia, tensao = :tensao, melancolia = :melancolia,
-             grandiosidade = :grandiosidade, nostalgia = :nostalgia, sensualidade = :sensualidade,
-             clima_sugerido = :clima_sugerido,
-             vetor_calibrado = :vetor_calibrado
-         WHERE id = :id'
+    // 4. Catálogo inicial de músicas (delegado ao MusicIngestionService)
+    $ingestion = new MusicIngestionService($pdo);
+    $loteMusicas = array_map(
+        fn (array $m): array => [
+            'titulo'          => $m[0],
+            'artista'         => $m[1],
+            'ano'             => $m[2],
+            'origem'          => 'seed',
+            'vetor'           => [
+                'energia'       => $m[3],
+                'tensao'        => $m[4],
+                'melancolia'    => $m[5],
+                'grandiosidade' => $m[6],
+                'nostalgia'     => $m[7],
+                'sensualidade'  => $m[8],
+            ],
+            'clima_sugerido'  => $m[9],
+            'vetor_calibrado' => 1,
+        ],
+        $musicas
     );
 
-    foreach ($musicas as $m) {
-        $stmtBuscarMusica->execute([
-            ':titulo'  => $m[0],
-            ':artista' => $m[1],
-        ]);
-        $existente = $stmtBuscarMusica->fetch();
-
-        $params = [
-            ':ano'             => $m[2],
-            ':origem'          => 'seed',
-            ':energia'         => $m[3],
-            ':tensao'          => $m[4],
-            ':melancolia'      => $m[5],
-            ':grandiosidade'   => $m[6],
-            ':nostalgia'       => $m[7],
-            ':sensualidade'    => $m[8],
-            ':clima_sugerido'  => $m[9],
-            ':vetor_calibrado' => 1,
-        ];
-
-        if ($existente) {
-            $params[':id'] = $existente['id'];
-            $stmtUpdateVetores->execute($params);
-        } else {
-            $params[':titulo'] = $m[0];
-            $params[':artista'] = $m[1];
-            $stmtInsertMusica->execute($params);
-        }
-    }
+    $resumoIngestao = $ingestion->ingerirLote($loteMusicas);
 
     $pdo->commit();
 } catch (Throwable $e) {
@@ -507,14 +483,6 @@ if ($enriquecerComDeezer) {
     $deezer = new DeezerService();
     $pendentes = $pdo->query("SELECT id, titulo, artista, ano FROM musicas WHERE url_capa = '' OR url_capa IS NULL")->fetchAll();
 
-    $stmtEnriquecer = $pdo->prepare(
-        'UPDATE musicas
-         SET provedor = :provedor, provedor_id = :provedor_id, deezer_id = :deezer_id, isrc = :isrc,
-             album = :album, ano = COALESCE(:ano, ano),
-             url_capa = :url_capa, url_externa = :url_externa, url_preview = :url_preview
-         WHERE id = :id'
-    );
-
     foreach ($pendentes as $faixa) {
         $info = $deezer->buscarFaixaPorArtistaETitulo($faixa['artista'], $faixa['titulo']);
         if ($info === null) {
@@ -523,18 +491,8 @@ if ($enriquecerComDeezer) {
         }
 
         try {
-            $stmtEnriquecer->execute([
-                ':provedor'    => $info['provedor'],
-                ':provedor_id' => $info['provedor_id'],
-                ':deezer_id'   => $info['provedor'] === 'deezer' ? $info['provedor_id'] : null,
-                ':isrc'        => $info['isrc'],
-                ':album'       => $info['album'],
-                ':ano'         => $info['ano'] ?? $faixa['ano'],
-                ':url_capa'    => $info['url_capa'],
-                ':url_externa' => $info['url_externa'],
-                ':url_preview' => $info['url_preview'],
-                ':id'          => $faixa['id'],
-            ]);
+            $info['ano'] = $info['ano'] ?? $faixa['ano'];
+            $ingestion->enriquecerFaixa((int) $faixa['id'], $info);
             $enriquecidas += 1;
             echo "  [OK] {$faixa['artista']} - {$faixa['titulo']}" . PHP_EOL;
         } catch (PDOException $e) {
