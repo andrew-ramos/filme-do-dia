@@ -11,11 +11,12 @@ Projeto construído com foco em boas práticas de arquitetura de software, separ
 
 ## 🛠️ Stack e Arquitetura
 
-* **Back-end:** PHP 8+ (POO, `cURL`, endpoint REST retornando JSON, tratamento de exceções com `try/catch`)
+* **Back-end:** PHP 8.5 (POO, `cURL`, endpoint REST retornando JSON, tratamento de exceções com `try/catch`)
 * **Front-end:** HTML5 Semântico, CSS3 (Dark Mode) e JavaScript ES6+ (`fetch` API assíncrona com `async/await`)
 * **Integração:** API REST v3 do TMDB (The Movie Database) e API pública da Deezer
-* **Servidor Web & Infraestrutura:** Ubuntu Linux, **Nginx** e **PHP-FPM** (Pilha LEMP com Virtual Host dedicado)
-* **Versionamento:** Git e GitHub (autenticação SSH e proteção de credenciais via `.env`)
+* **Cache / NoSQL:** Redis (`redis:alpine` com AOF e volume nomeado `redis_data`, preparado para padrão *cache-aside*)[cite: 1]
+* **Servidor Web & Infraestrutura:** Docker & Docker Compose (Nginx, PHP-FPM 8.5, Redis) e Ubuntu Linux (pilha LEMP com Virtual Host dedicado para uso local fora do Docker)
+* **Versionamento:** Git e GitHub (autenticação SSH e proteção de credenciais via `.env` e `.dockerignore`)
 
 ---
 
@@ -28,6 +29,11 @@ filme-do-dia/
 ├── database/               # Definição e arquivos locais do banco SQLite
 │   ├── schema.sql          # Estrutura das tabelas (músicas, gêneros, keywords e arquétipos)
 │   └── seed.php            # Script CLI para carga inicial e enriquecimento via Deezer
+├── docker/                 # Configurações de infraestrutura em containers
+│   ├── nginx/
+│   │   └── default.conf    # Virtual Host do Nginx (root /var/www/html/public, fastcgi_pass php:9000)
+│   └── php/
+│       └── custom.ini      # Ajustes de runtime (display_errors=Off, log_errors=On, stderr)
 ├── public/                 # Diretório raiz público (Document Root do Nginx)
 │   ├── assets/             # Arquivos estáticos separados por responsabilidade
 │   │   ├── css/
@@ -43,8 +49,11 @@ filme-do-dia/
 │   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
 │   ├── MusicMatcherService.php    # Classe responsável pelo match vetorial (Distância Euclidiana)
 │   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
+├── .dockerignore           # Exclusões do build context (segredos, .git, banco local, docs)
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
 ├── .gitignore              # Proteção contra envio de arquivos locais (.env e banco .sqlite)
+├── Dockerfile              # Imagem customizada PHP 8.5-FPM (curl, pdo_sqlite)
+├── docker-compose.yml      # Orquestração de PHP-FPM, Nginx e Redis (AOF + healthcheck)
 └── README.md               # Documentação do projeto
 ```
 
@@ -53,8 +62,8 @@ filme-do-dia/
 ## 🚀 Como Executar Localmente
 
 ### Pré-requisitos
-* PHP 8.0 ou superior com as extensões `php-curl` e `php-sqlite3` (`pdo_sqlite`) habilitadas
-* Uma chave de API gratuita gerada no [TMDB](https://themoviedb.org)
+* Docker Compose (recomendado): Docker Engine + Docker Compose Plugin[cite: 1, 2]
+* Execução direta no host: PHP 8.0+ (com php-curl e php-sqlite3 / pdo_sqlite) e chave de API gratuita do TMDB[cite: 1, 2]
 
 ### Passo a passo
 
@@ -85,10 +94,20 @@ filme-do-dia/
      Configure um *Server Block* no Nginx apontando o `root` para a pasta `/public` do projeto e repassando arquivos `.php` para o socket do `php-fpm`.
 
    * **Opção C — Docker Compose (Recomendada):**
-
-      Copie o arquivo de variáveis de ambiente e preencha suas chaves (TMDB/Deezer):
-      ```bash
-      cp .env.example .env
+     1. Copie o arquivo de variáveis de ambiente e preencha suas chaves (TMDB/Deezer):
+        ```bash
+        cp .env.example .env
+        ```
+     2. Suba os containers (Redis com AOF, PHP-FPM 8.5 e Nginx):
+        ```bash
+        docker compose up -d --build
+        ```
+     3. *(Primeira vez)* Popule e enriqueça o banco SQLite:
+        ```bash
+        docker compose exec php php database/seed.php
+        docker compose exec php php database/seed.php --enriquecer
+        ```
+     4. Acesse `http://localhost:8080` no navegador.
 
 ---
 
