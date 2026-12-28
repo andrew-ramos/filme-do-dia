@@ -84,6 +84,12 @@ filme-do-dia/
    * **Opção B — Nginx + PHP-FPM (Ambiente Linux/LEMP):**
      Configure um *Server Block* no Nginx apontando o `root` para a pasta `/public` do projeto e repassando arquivos `.php` para o socket do `php-fpm`.
 
+   * **Opção C — Docker Compose (Recomendada):**
+
+      Copie o arquivo de variáveis de ambiente e preencha suas chaves (TMDB/Deezer):
+      ```bash
+      cp .env.example .env
+
 ---
 
 ## 🗺️ Roadmap (Próximas Evoluções)
