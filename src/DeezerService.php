@@ -101,6 +101,41 @@ class DeezerService
     }
 
     /**
+     * Pesquisa álbuns na API da Deezer (usado para descoberta de trilhas sonoras).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function buscarAlbuns(string $query, int $limite = 10): array
+    {
+        $termo = trim($query);
+        if ($termo === '') {
+            return [];
+        }
+
+        $limiteSeguro = max(1, min(25, $limite));
+        $dados = $this->fazerRequisicao('/search/album?q=' . urlencode($termo) . "&limit={$limiteSeguro}");
+
+        return is_array($dados['data'] ?? null) ? $dados['data'] : [];
+    }
+
+    /**
+     * Lista as faixas de um álbum específico na API da Deezer.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function buscarFaixasDoAlbum(int $albumId, int $limite = 50): array
+    {
+        if ($albumId <= 0) {
+            return [];
+        }
+
+        $limiteSeguro = max(1, min(100, $limite));
+        $dados = $this->fazerRequisicao("/album/{$albumId}/tracks?limit={$limiteSeguro}");
+
+        return is_array($dados['data'] ?? null) ? $dados['data'] : [];
+    }
+
+    /**
      * Tenta localizar playlists representativas do ano ou da década em ordem de especificidade.
      */
     private function buscarPlaylistsPorAno(int $ano): array

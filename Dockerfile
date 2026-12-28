@@ -1,4 +1,4 @@
-# 1. Imagem base com PHP 8.2 e PHP-FPM sobre Debian mínimo
+# 1. Imagem base com PHP 8.5 e PHP-FPM sobre Debian mínimo
 FROM php:8.5-fpm
 
 # 2. Define a pasta de trabalho dentro do container
@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y \
     libcurl4-openssl-dev \
     libsqlite3-dev \
     && docker-php-ext-install curl pdo_sqlite \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/*
 
 # 4. Copia os arquivos do projeto para dentro da imagem

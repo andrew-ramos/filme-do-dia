@@ -26,6 +26,8 @@ A estrutura segue o princípio de **Separação de Responsabilidades (*Separatio
 
 ```text
 filme-do-dia/
+├── bin/                    # Scripts utilitários CLI
+│   └── ingest-soundtrack.php  # Busca e ingestão de trilhas sonoras licenciadas
 ├── database/               # Definição e arquivos locais do banco SQLite
 │   ├── schema.sql          # Estrutura das tabelas (músicas, gêneros, keywords e arquétipos)
 │   └── seed.php            # Script CLI para carga inicial e enriquecimento via Deezer
@@ -49,11 +51,12 @@ filme-do-dia/
 │   ├── MovieAnalyzerService.php   # Classe responsável por traduzir filmes em vetor de atributos
 │   ├── MusicIngestionService.php  # Serviço de ingestão, validação, deduplicação e upsert musical
 │   ├── MusicMatcherService.php    # Classe responsável pelo match vetorial (Distância Euclidiana)
+│   ├── SoundtrackFinderService.php # Descoberta de trilhas licenciadas na Deezer com cache Redis
 │   └── TmdbService.php            # Classe responsável pela comunicação HTTP (cURL) com a API do TMDB
 ├── .dockerignore           # Exclusões do build context (segredos, .git, banco local, docs)
 ├── .env.example            # Modelo das variáveis de ambiente necessárias
 ├── .gitignore              # Proteção contra envio de arquivos locais (.env e banco .sqlite)
-├── Dockerfile              # Imagem customizada PHP 8.5-FPM (curl, pdo_sqlite)
+├── Dockerfile              # Imagem customizada PHP 8.5-FPM (curl, pdo_sqlite, redis)
 ├── docker-compose.yml      # Orquestração de PHP-FPM, Nginx e Redis (AOF + healthcheck)
 └── README.md               # Documentação do projeto
 ```
