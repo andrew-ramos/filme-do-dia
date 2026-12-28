@@ -11,8 +11,8 @@ services:
       - .:/var/www/html
       - ./docker/php/custom.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
     depends_on:
-      - redis
-
+      redis:
+        condition: service_healthy
   nginx:
     image: nginx:alpine
     container_name: filme-do-dia-nginx
@@ -33,7 +33,7 @@ services:
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 3s
       retries: 3
