@@ -124,7 +124,7 @@ filme-do-dia/
 - [x] **Fase 1 (Dados — `TmdbService.php`):** Buscar detalhes completos do filme no TMDB (`keywords`, `credits`/diretor, gêneros, nota média e sinopse) e exibir na interface
 - [x] **Fase 2 (Lógica — `MovieAnalyzerService.php`):** Traduzir os dados do filme para um vetor de atributos emocionais e culturais (ex.: Nostalgia, Energia, Sensualidade, Clima) e exibir o perfil calculado na tela
 - [x] **Pré-Fase 3 (Busca por Título):** Permitir pesquisar filmes específicos por título no TMDB (além do sorteio aleatório) para facilitar testes e calibração do analisador
-- [x] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo de músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer) e calcular a similaridade matemática para recomendar a música com maior afinidade
+- [x] **Fase 3 (Banco SQLite + Match Matemático):** Criar base local em SQLite com catálogo idempotente de 200 músicas pontuadas nos mesmos eixos vetoriais (enriquecido com capas/previews via Deezer, rastreabilidade de `origem`/`deezer_id`/`vetor_calibrado` e migração incremental) e calcular a similaridade matemática para recomendar a música com maior afinidade
 
 ### 🎧 v3 — Gerador de Playlist Baseada no Filme
 - [ ] Expandir o retorno do match único para uma **playlist com pelo menos 10 músicas** ordenadas por afinidade vetorial com o filme sorteado/buscado (com controle de variedade de artistas e player de áudio/preview)
@@ -141,8 +141,8 @@ filme-do-dia/
 
 #### 🛠️ Sistema de Ingestão e Curadoria Musical (Roadmap Técnico)
 Visando a expansão da base de músicas com dados manuais, a arquitetura futura seguirá:
-- **Origem Delimitada:** Campos para identificar a fonte (ex.: `origem` = 'seed', 'import', 'api').
-- **Deduplicação:** Implementação de índice único (ex.: `provedor_id` ou `ISRC`) com estratégia de *upsert*.
+- **Origem Delimitada (implementado):** Colunas `origem` (ex.: `'seed'`, `'soundtrack_api'`, `'import'`) e `vetor_calibrado` na tabela `musicas` com migração incremental em `Database::inicializarSchema()`.
+- **Deduplicação (implementado):** Índices únicos em `deezer_id` (parcial, ignorando `NULL`/vazio) e `(LOWER(titulo), LOWER(artista))`, além de `UNIQUE (provedor, provedor_id)`.
 - **Camada de Serviço:** `MusicIngestionService` para validação de tipos, normalização e transações seguras (PDO `beginTransaction`).
 - **Interface:** Suporte a carga via JSON (CLI ou Endpoint protegido) para garantir integridade e qualidade dos dados.
 

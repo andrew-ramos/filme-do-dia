@@ -41,7 +41,8 @@ class Database
     }
 
     /**
-     * Executa o script schema.sql para garantir que todas as tabelas existam.
+     * Executa o script schema.sql para garantir que todas as tabelas existam
+     * e aplica migrações incrementais compatíveis com bancos já criados.
      */
     public function inicializarSchema(?string $schemaPath = null): void
     {
@@ -55,7 +56,69 @@ class Database
             throw new RuntimeException("Não foi possível ler o arquivo de schema: {$caminho}");
         }
 
-        $this->getConnection()->exec($sql);
+        $pdo = $this->getConnection();
+        // Se a tabela musicas já existir (banco antigo), adiciona colunas novas antes dos índices do schema.sql
+        $this->aplicarColunasIncrementais($pdo);
+        $pdo->exec($sql);
+        $this->sincronizarDadosEIndices($pdo);
+    }
+
+    /**
+     * Garante que bancos SQLite criados antes da adição de novas colunas
+     * recebam rastreabilidade de origem, deezer_id e flag vetor_calibrado.
+     */
+    private function aplicarColunasIncrementais(PDO $pdo): void
+    {
+        $stmt = $pdo->query('PRAGMA table_info(musicas)');
+        $colunas = $stmt->fetchAll();
+
+        // Tabela ainda não existe; será criada completa pelo schema.sql
+        if (empty($colunas)) {
+            return;
+        }
+
+        $colunasExistentes = [];
+        foreach ($colunas as $coluna) {
+            $colunasExistentes[$coluna['name']] = true;
+        }
+
+        $novasColunas = [
+            'origem'          => "ALTER TABLE musicas ADD COLUMN origem TEXT NOT NULL DEFAULT 'seed'",
+            'deezer_id'       => 'ALTER TABLE musicas ADD COLUMN deezer_id TEXT NULL',
+            'vetor_calibrado' => 'ALTER TABLE musicas ADD COLUMN vetor_calibrado INTEGER NOT NULL DEFAULT 1',
+        ];
+
+        foreach ($novasColunas as $nome => $alterSql) {
+            if (!isset($colunasExistentes[$nome])) {
+                $pdo->exec($alterSql);
+            }
+        }
+    }
+
+    /**
+     * Preenche deezer_id para faixas já enriquecidas e garante índices únicos.
+     */
+    private function sincronizarDadosEIndices(PDO $pdo): void
+    {
+        $pdo->exec(
+            "UPDATE musicas
+             SET deezer_id = provedor_id
+             WHERE provedor = 'deezer'
+               AND provedor_id IS NOT NULL
+               AND provedor_id != ''
+               AND (deezer_id IS NULL OR deezer_id = '')"
+        );
+
+        $pdo->exec(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_musicas_deezer_id
+             ON musicas (deezer_id)
+             WHERE deezer_id IS NOT NULL AND deezer_id != ''"
+        );
+
+        $pdo->exec(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_musicas_titulo_artista
+             ON musicas (LOWER(titulo), LOWER(artista))'
+        );
     }
 
     public function getDbPath(): string

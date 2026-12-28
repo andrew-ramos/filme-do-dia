@@ -7,8 +7,10 @@ CREATE TABLE IF NOT EXISTS musicas (
     album TEXT DEFAULT '',
     ano INTEGER NULL,
     url_capa TEXT DEFAULT '',
+    origem TEXT NOT NULL DEFAULT 'seed',
     provedor TEXT NOT NULL DEFAULT 'manual',
     provedor_id TEXT NULL,
+    deezer_id TEXT NULL,
     isrc TEXT NULL,
     url_externa TEXT DEFAULT '',
     url_preview TEXT NULL,
@@ -19,9 +21,17 @@ CREATE TABLE IF NOT EXISTS musicas (
     nostalgia REAL NOT NULL,
     sensualidade REAL NOT NULL,
     clima_sugerido TEXT DEFAULT '',
+    vetor_calibrado INTEGER NOT NULL DEFAULT 1,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (provedor, provedor_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_musicas_deezer_id
+    ON musicas (deezer_id)
+    WHERE deezer_id IS NOT NULL AND deezer_id != '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_musicas_titulo_artista
+    ON musicas (LOWER(titulo), LOWER(artista));
 
 CREATE TABLE IF NOT EXISTS generos_perfis (
     genre_id INTEGER PRIMARY KEY,
