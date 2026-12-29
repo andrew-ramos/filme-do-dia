@@ -85,7 +85,11 @@ filme-do-dia/
    Edite o arquivo `.env`:
    ```env
    TMDB_API_KEY=sua_chave_de_32_caracteres_aqui
+   REDIS_HOST=redis
+   REDIS_PORT=6379
+   SOUNDTRACK_CACHE_TTL=86400
    ```
+   > `REDIS_HOST` e `REDIS_PORT` apontam para o serviço Redis no Docker Compose (`redis:6379`). `SOUNDTRACK_CACHE_TTL` define o tempo de cache das trilhas sonoras em segundos (`86400` = 24h). Em execução fora do Docker sem Redis/`phpredis`, o sistema faz fallback gracioso direto para a API da Deezer.
 
 3. **Inicie o servidor:**
    * **Opção A — Servidor embutido do PHP (Desenvolvimento rápido):**
