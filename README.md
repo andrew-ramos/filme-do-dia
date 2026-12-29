@@ -145,6 +145,9 @@ filme-do-dia/
 - [ ] Criar histórico de filmes e matches já sorteados no SQLite
 
 #### 🛠️ Sistema de Ingestão e Curadoria Musical (Roadmap Técnico)
+
+> **Transparência sobre os dados (Cold Start & Qualidade):** o catálogo inicial de 200 músicas (`database/seed.php`) é um **seed heurístico/curado com apoio de IA** para resolver o *cold start* do motor vetorial e permitir calibração reproduzível. Já as faixas descobertas automaticamente via Deezer entram isoladas por `origem = 'soundtrack_api'` e `vetor_calibrado = 0`, garantindo que não distorçam o cálculo de Distância Euclidiana até passarem por curadoria/calibração (ou futura substituição por *audio features*/embeddings reais).
+
 Visando a expansão da base de músicas com dados manuais, a arquitetura futura seguirá:
 - **Origem Delimitada (implementado):** Colunas `origem` (ex.: `'seed'`, `'soundtrack_api'`, `'import'`) e `vetor_calibrado` na tabela `musicas` com migração incremental em `Database::inicializarSchema()`.
 - **Deduplicação (implementado):** Índices únicos em `deezer_id` (parcial, ignorando `NULL`/vazio) e `(LOWER(titulo), LOWER(artista))`, além de `UNIQUE (provedor, provedor_id)`.
